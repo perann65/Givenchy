@@ -25,7 +25,6 @@ jobs:
       uses: microsoft/setup-msbuild@v2
 
     - name: Build Solution
-      working-directory: Givenchy
       run: |
         msbuild ${{ env.SOLUTION_FILE }} /p:Configuration=${{ env.CONFIGURATION }} /p:Platform=${{ env.PLATFORM }} /m /v:minimal
 
@@ -33,6 +32,6 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: Givenchy-${{ env.CONFIGURATION }}-${{ env.PLATFORM }}
-        path: Givenchy/x64/Release/Givenchy.exe
+        path: x64/Release/Givenchy.exe
         if-no-files-found: error
         retention-days: 30
