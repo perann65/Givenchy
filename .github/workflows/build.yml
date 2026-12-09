@@ -10,50 +10,46 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Debug - show structure FIRST
-      shell: pwsh
-      run: |
-        Write-Host "=== Current Location ==="
-        Get-Location
-        Write-Host "=== Root Contents ==="
-        Get-ChildItem -Force
-        Write-Host "=== All .sln files ==="
-        Get-ChildItem -Recurse -Filter "*.sln" -ErrorAction SilentlyContinue | Select-Object FullName
-        Write-Host "=== All .vcxproj files ==="
-        Get-ChildItem -Recurse -Filter "*.vcxproj" -ErrorAction SilentlyContinue | Select-Object FullName
-
     - name: Setup MSBuild
       uses: microsoft/setup-msbuild@v2
 
-    - name: Build Solution
+    - name: Build Solution (capture errors only)
       shell: pwsh
       run: |
         $sln = Get-ChildItem -Recurse -Filter "*.sln" -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($sln) {
-          Write-Host "Building: $($sln.FullName)"
-          msbuild $sln.FullName /p:Configuration=Release /p:Platform=x64 /m /v:normal
-        } else {
-          Write-Error "No .sln file found!"
-          exit 1
+        if (-not $sln) { Write-Error "No .sln found"; exit 1 }
+        
+        $result = msbuild $sln.FullName /p:Configuration=Release /p:Platform=x64 /m /v:minimal /flp1:logfile=msbuild.log;errorsonly /flp2:logfile=msbuild_full.log;verbosity=detailed 2>&1
+        $exitCode = $LASTEXITCODE
+        
+        # Always show errors
+        if (Test-Path "msbuild.log") {
+          Get-Content msbuild.log | Select-Object -First 50
+        }
+        
+        if ($exitCode -ne 0) {
+          Write-Error "Build failed with exit code $exitCode"
+          exit $exitCode
         }
 
-    - name: Check build output
+    - name: Find and upload exe
       shell: pwsh
       run: |
         $exe = Get-ChildItem -Recurse -Filter "Givenchy.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($exe) {
           Write-Host "Found: $($exe.FullName)"
-          $exe.FullName
+          echo "exe-path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
         } else {
           Write-Error "Givenchy.exe not found"
           exit 1
         }
+      id: find-exe
 
     - name: Upload Build Artifact
       uses: actions/upload-artifact@v4
