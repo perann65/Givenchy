@@ -20,18 +20,22 @@ jobs:
       uses: microsoft/setup-msbuild@v2
 
     - name: Debug - show structure
+      shell: pwsh
       run: |
-        pwd
-        ls -la
-        find . -name "*.sln" -o -name "*.vcxproj" | head -20
+        Get-Location
+        Get-ChildItem -Force
+        Get-ChildItem -Recurse -Filter "*.sln" -ErrorAction SilentlyContinue | Select-Object FullName
+        Get-ChildItem -Recurse -Filter "*.vcxproj" -ErrorAction SilentlyContinue | Select-Object FullName
 
     - name: Build Solution
+      shell: pwsh
       run: |
         msbuild Givenchy.sln /p:Configuration=Release /p:Platform=x64 /m /v:normal
 
     - name: Check build output
+      shell: pwsh
       run: |
-        ls -la x64/Release/ 2>/dev/null || echo "No x64/Release"
+        if (Test-Path "x64/Release/Givenchy.exe") { Get-ChildItem x64/Release/Givenchy.exe } else { echo "No x64/Release/Givenchy.exe" }
 
     - name: Upload Build Artifact
       uses: actions/upload-artifact@v4
