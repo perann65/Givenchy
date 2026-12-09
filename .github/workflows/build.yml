@@ -19,23 +19,18 @@ jobs:
     - name: Setup MSBuild
       uses: microsoft/setup-msbuild@v2
 
-    - name: List files for debug
-      run: |
-        dir
-        dir Givenchy
-
     - name: Build Solution
       run: |
-        msbuild Givenchy/Givenchy.sln /p:Configuration=Release /p:Platform=x64 /m /v:normal
+        msbuild Givenchy.sln /p:Configuration=Release /p:Platform=x64 /m /v:normal
 
     - name: Check build output
       run: |
-        dir Givenchy\x64\Release\
+        dir x64\Release\
 
     - name: Upload Build Artifact
       uses: actions/upload-artifact@v4
       with:
         name: Givenchy-Release-x64
-        path: Givenchy/x64/Release/Givenchy.exe
+        path: x64/Release/Givenchy.exe
         if-no-files-found: error
         retention-days: 30
