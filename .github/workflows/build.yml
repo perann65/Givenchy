@@ -19,24 +19,23 @@ jobs:
     - name: Setup MSBuild
       uses: microsoft/setup-msbuild@v2
 
-    - name: Build Solution (capture errors only)
-      shell: pwsh
+    - name: Build Solution
+      shell: cmd
       run: |
-        $sln = Get-ChildItem -Recurse -Filter "*.sln" -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $sln) { Write-Error "No .sln found"; exit 1 }
-        
-        msbuild $sln.FullName /p:Configuration=Release /p:Platform=x64 /m /v:minimal /flp:logfile=msbuild.log;verbosity=quiet /flp2:logfile=msbuild_errors.log;errorsonly 2>&1
-        $exitCode = $LASTEXITCODE
-        
-        # Always show errors
-        if (Test-Path "msbuild_errors.log") {
-          Get-Content msbuild_errors.log
-        }
-        
-        if ($exitCode -ne 0) {
-          Write-Error "Build failed with exit code $exitCode"
-          exit $exitCode
-        }
+        for /r %%f in (*.sln) do (
+          set SLN=%%f
+          goto :build
+        )
+        :build
+        if not defined SLN (
+          echo No .sln found
+          exit /b 1
+        )
+        msbuild %SLN% /p:Configuration=Release /p:Platform=x64 /m /v:minimal /flp:logfile=msbuild.log;verbosity=quiet /flp2:logfile=msbuild_errors.log;errorsonly
+        if errorlevel 1 (
+          type msbuild_errors.log
+          exit /b 1
+        )
 
     - name: Find and upload exe
       shell: pwsh
