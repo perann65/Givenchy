@@ -16,31 +16,49 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Setup MSBuild
-      uses: microsoft/setup-msbuild@v2
-
-    - name: Debug - show structure
+    - name: Debug - show structure FIRST
       shell: pwsh
       run: |
+        Write-Host "=== Current Location ==="
         Get-Location
+        Write-Host "=== Root Contents ==="
         Get-ChildItem -Force
+        Write-Host "=== All .sln files ==="
         Get-ChildItem -Recurse -Filter "*.sln" -ErrorAction SilentlyContinue | Select-Object FullName
+        Write-Host "=== All .vcxproj files ==="
         Get-ChildItem -Recurse -Filter "*.vcxproj" -ErrorAction SilentlyContinue | Select-Object FullName
+
+    - name: Setup MSBuild
+      uses: microsoft/setup-msbuild@v2
 
     - name: Build Solution
       shell: pwsh
       run: |
-        msbuild Givenchy.sln /p:Configuration=Release /p:Platform=x64 /m /v:normal
+        $sln = Get-ChildItem -Recurse -Filter "*.sln" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($sln) {
+          Write-Host "Building: $($sln.FullName)"
+          msbuild $sln.FullName /p:Configuration=Release /p:Platform=x64 /m /v:normal
+        } else {
+          Write-Error "No .sln file found!"
+          exit 1
+        }
 
     - name: Check build output
       shell: pwsh
       run: |
-        if (Test-Path "x64/Release/Givenchy.exe") { Get-ChildItem x64/Release/Givenchy.exe } else { echo "No x64/Release/Givenchy.exe" }
+        $exe = Get-ChildItem -Recurse -Filter "Givenchy.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($exe) {
+          Write-Host "Found: $($exe.FullName)"
+          $exe.FullName
+        } else {
+          Write-Error "Givenchy.exe not found"
+          exit 1
+        }
 
     - name: Upload Build Artifact
       uses: actions/upload-artifact@v4
       with:
         name: Givenchy-Release-x64
-        path: x64/Release/Givenchy.exe
+        path: ${{ steps.find-exe.outputs.exe-path }}
         if-no-files-found: error
         retention-days: 30
