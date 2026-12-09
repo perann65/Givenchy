@@ -25,12 +25,12 @@ jobs:
         $sln = Get-ChildItem -Recurse -Filter "*.sln" -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $sln) { Write-Error "No .sln found"; exit 1 }
         
-        $result = msbuild $sln.FullName /p:Configuration=Release /p:Platform=x64 /m /v:minimal /flp1:logfile=msbuild.log;errorsonly /flp2:logfile=msbuild_full.log;verbosity=detailed 2>&1
+        msbuild $sln.FullName /p:Configuration=Release /p:Platform=x64 /m /v:minimal /flp:logfile=msbuild.log;verbosity=quiet /flp2:logfile=msbuild_errors.log;errorsonly 2>&1
         $exitCode = $LASTEXITCODE
         
         # Always show errors
-        if (Test-Path "msbuild.log") {
-          Get-Content msbuild.log | Select-Object -First 50
+        if (Test-Path "msbuild_errors.log") {
+          Get-Content msbuild_errors.log
         }
         
         if ($exitCode -ne 0) {
